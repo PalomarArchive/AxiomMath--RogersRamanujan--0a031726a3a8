@@ -87,7 +87,6 @@ theorem jacobi_triple_product_fiber_nat
   have hfx : f X = q := by simp [f, hq]
   have := (hasSum_bInv_qPochhammer_mul_bInv_qPochhammer_mul_pow ℤ n).map f (by simp [f])
   convert (this.mul_right (a ^ n * q ^ n.choose 2)) using 1
-  · rfl
   · funext k
     simp [map_qPochhammer, (isUnit_qPochhammer hxn hxn k).map_bInv f,
       (isUnit_qPochhammer hxn hxn (k + n)).map_bInv f, hfx, pow_add]

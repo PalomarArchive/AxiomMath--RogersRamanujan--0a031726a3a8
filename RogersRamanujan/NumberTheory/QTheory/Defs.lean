@@ -55,8 +55,10 @@ end QTheory
 
 namespace QTheoryUnsafe
 
-set_option hygiene false
-@[inherit_doc] scoped notation:max "(" a ")_" n:arg => qPochhammer a q n
-@[inherit_doc] scoped notation:max "(" a ")_∞" => qPochhammerInf a q
+/- `mkIdent `q` is deliberately unhygienic: it refers to whatever `q` is in scope. -/
+@[inherit_doc qPochhammer] scoped macro:max "(" a:term ")_" n:term:arg : term =>
+  `(qPochhammer $a $(Lean.mkIdent `q) $n)
+@[inherit_doc qPochhammerInf] scoped macro:max "(" a:term ")_∞" : term =>
+  `(qPochhammerInf $a $(Lean.mkIdent `q))
 
 end QTheoryUnsafe

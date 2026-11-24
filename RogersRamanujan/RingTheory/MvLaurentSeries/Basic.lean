@@ -35,8 +35,6 @@ total degree, there should be finitely many non-zero coefficients.
 
 @[expose] public section
 
-set_option backward.isDefEq.respectTransparency false
-
 noncomputable section SumOrder
 
 /-- Type synonym for the following partial order on `σ →₀ ℤ`:
@@ -94,7 +92,7 @@ theorem of_le_iff : of f ≤ of g ↔ f.degree < g.degree ∨ f = g :=
 
 @[mono, grind .] theorem of_mono (hfg : f ≤ g) : of f ≤ of g := by
   rw [of_le_iff, or_iff_not_imp_right]
-  exact fun hne ↦ degree_strictMono <| lt_of_le_of_ne hfg hne
+  exact fun hne ↦ Finsupp.degree_strictMono' <| lt_of_le_of_ne hfg hne
 
 @[grind =] theorem le_iff' : x ≤ y ↔ x.degree < y.degree ∨ x = y := of_le_iff
 
@@ -172,19 +170,23 @@ theorem map_le_iff {σ τ : Type*} {f : σ → τ} (hf : Function.Injective f) :
 
 @[simp] theorem map_apply_eq_zero_of
     {σ τ : Type*} (f : σ → τ) (p : SumOrder σ) (i : τ) (hi : i ∉ Set.range f) :
-    map f p i = 0 := Finsupp.mapDomain_notin_range _ _ hi
+    map f p i = 0 := Finsupp.mapDomain_of_notMem_range _ _ hi
 
 @[simp] theorem range_map {σ τ : Type*} (f : σ → τ) :
     Set.range (map f) = {p | p.support ⊆ Set.range f} := by
   ext p
   constructor
   · rintro ⟨p, rfl⟩ i hi
-    by_contra! h
-    exact Finsupp.mem_support_iff.mp hi <| Finsupp.mapDomain_notin_range _ _ h
-  · suffices Finsupp.supported ℤ ℤ (Set.range f) ≤ (map f).range.toIntSubmodule from @this p
-    rw [Finsupp.supported_eq_span_single, Submodule.span_le]
-    rintro - ⟨_, ⟨i, rfl⟩, rfl⟩
-    exact ⟨.of (.single i 1), by simp [map]; rfl⟩
+    by_contra h
+    exact Finsupp.mem_support_iff.mp hi <| Finsupp.mapDomain_of_notMem_range _ _ h
+  · intro hp
+    have h : Finsupp.supported ℤ ℤ (Set.range f) ≤
+        (Finsupp.mapDomain.addMonoidHom (M := ℤ) f).range.toIntSubmodule := by
+      rw [Finsupp.supported_eq_span_single, Submodule.span_le]
+      rintro - ⟨_, ⟨i, rfl⟩, rfl⟩
+      exact ⟨.single i 1, by simp⟩
+    obtain ⟨q, hq⟩ := h ((Finsupp.mem_supported ℤ (p : τ →₀ ℤ)).mpr hp)
+    exact ⟨of q, hq⟩
 
 end SumOrder
 
@@ -218,11 +220,11 @@ instance {V : Type*} [Zero V] [SMulZeroClass R V] : SMul R (MvLaurentSeries σ V
 instance [AddCommMonoid R] : AddCommMonoid (MvLaurentSeries σ R) :=
   inferInstanceAs (AddCommMonoid (R⟦SumOrder σ⟧))
 
-instance [AddGroup R] : AddGroup (MvLaurentSeries σ R) :=
-  inferInstanceAs (AddGroup (R⟦SumOrder σ⟧))
-
 instance [AddGroup R] : Sub (MvLaurentSeries σ R) :=
   inferInstanceAs (Sub (R⟦SumOrder σ⟧))
+
+instance [AddGroup R] : AddGroup (MvLaurentSeries σ R) :=
+  inferInstanceAs (AddGroup (R⟦SumOrder σ⟧))
 
 instance [AddCommGroup R] : AddCommGroup (MvLaurentSeries σ R) :=
   inferInstanceAs (AddCommGroup (R⟦SumOrder σ⟧))
@@ -340,7 +342,7 @@ theorem coeff_one [Zero R] [One R] {m : SumOrder σ} : (1 : MvLaurentSeries σ R
   all_goals rfl
 
 theorem coeff_mul [NonUnitalNonAssocSemiring R] {f g : MvLaurentSeries σ R} {m : SumOrder σ} :
-    (f * g).coeff m = ∑ ij ∈ Finset.addAntidiagonal f.isPWO_support g.isPWO_support m,
+    (f * g).coeff m = ∑ ij ∈ Finset.antidiagonal f.isPWO_support g.isPWO_support m,
       f.coeff ij.fst * g.coeff ij.snd := rfl
 
 /-- The add monoid homomorphism that extracts the coefficient of `m`. -/
@@ -369,7 +371,11 @@ noncomputable def monomial {R σ : Type*} [Semiring R] (i : SumOrder σ) :
     R →ₗ[R] MvLaurentSeries σ R where
   toFun := HahnSeries.single i
   map_add' x y := HahnSeries.single_add i x y
-  map_smul' := by simp [HahnSeries.single, -smul_eq_mul, Pi.single_smul, MvLaurentSeries.ext_iff]
+  map_smul' m x := by
+    change HahnSeries.single i (m • x) = (m • HahnSeries.single i x : R⟦SumOrder σ⟧)
+    ext j
+    simp only [HahnSeries.coeff_single, HahnSeries.coeff_smul]
+    split_ifs <;> simp
 
 @[simp] theorem coeff_mul_monomial {R σ : Type*} [Semiring R]
     (i : SumOrder σ) (r : R) (p : MvLaurentSeries σ R) (j : SumOrder σ) :
@@ -391,6 +397,9 @@ theorem isPWO_support [Zero R] (f : MvLaurentSeries σ R) : (support f).IsPWO :=
 
 @[grind =] theorem mem_support_iff [Zero R] {f : MvLaurentSeries σ R} {m : SumOrder σ} :
     m ∈ support f ↔ coeff f m ≠ 0 := Iff.rfl
+
+theorem mem_hahnSeriesSupport_iff [Zero R] {f : MvLaurentSeries σ R} {m : SumOrder σ} :
+    m ∈ HahnSeries.support (Γ := SumOrder σ) f ↔ coeff f m ≠ 0 := Iff.rfl
 
 @[grind! .] theorem support_add_subset [AddMonoid R] {f g : MvLaurentSeries σ R} :
     support (f + g) ⊆ support f ∪ support g := HahnSeries.support_add_subset f g
@@ -474,7 +483,7 @@ theorem coe_valInt [Zero R] {f : MvLaurentSeries σ R} (hf : f ≠ 0) :
 
 theorem val_le_degree [Zero R] {f : MvLaurentSeries σ R} {x : SumOrder σ}
     (hfx : f.coeff x ≠ 0) : f.val ≤ x.degree := by
-  rw [val, dif_neg (by grind), WithBot.coe_le_coe]
+  rw [val, dite_eq_right (by grind), WithBot.coe_le_coe]
   exact Set.IsWF.min_le _ _ (by grind)
 
 theorem valInt_le_degree [Zero R] {f : MvLaurentSeries σ R} {x : SumOrder σ}
@@ -501,8 +510,9 @@ theorem iInf_orderSubgroup [AddGroup R] : ⨅ n, orderSubgroup σ R n = ⊥ := b
 
 @[grind =] theorem sub_mem_orderSubgroup [AddGroup R] {f g : MvLaurentSeries σ R} {n : ℤ} :
     f - g ∈ orderSubgroup σ R n ↔ ∀ x, x.degree < n → f.coeff x = g.coeff x := by
-  simp [mem_orderSubgroup, mem_support_iff, ← coeffAddHom_apply, sub_eq_zero]
-  grind
+  simp only [mem_orderSubgroup, mem_support_iff, coeff_sub, ne_eq, sub_eq_zero]
+  exact ⟨fun h x hx ↦ by_contra fun hne ↦ (h x hne).not_gt hx,
+    fun h m hm ↦ le_of_not_gt fun hlt ↦ hm (h m hlt)⟩
 
 @[grind =] theorem mem_orderSubgroup_iff_degreeCoeff
     [AddGroup R] {f : MvLaurentSeries σ R} {n : ℤ} :
@@ -558,7 +568,7 @@ theorem hasBasis_nhds_zero [Ring R] :
 theorem hasBasis_nhds_zero_nat [Ring R] :
     HasBasis (𝓝 (0 : MvLaurentSeries σ R)) (fun _ : ℕ ↦ True) (orderSubgroup σ R ·) :=
   ringSubgroupsBasis_orderSubgroup.hasBasis_nhds_zero.to_hasBasis
-    (fun i _ ↦ ⟨i.toNat, trivial, by grind [SetLike.coe_subset_coe]⟩)
+    (fun i _ ↦ ⟨i.toNat, trivial, SetLike.coe_subset_coe.mpr <| orderSubgroup_anti i.self_le_toNat⟩)
     fun i _ ↦ ⟨i, trivial, le_rfl⟩
 
 theorem isOpen_orderSubgroup [Ring R] {i} : IsOpen (ofClass% orderSubgroup σ R i) :=
@@ -595,13 +605,14 @@ theorem hasBasis_uniformity_nat [Ring R] :
 instance [Ring R] : CompleteSpace (MvLaurentSeries σ R) where
   complete {a} ha := by
     obtain ⟨ha1, ha2⟩ := by rwa [hasBasis_uniformity.cauchy_iff] at ha
-    simp only [Set.mem_setOf_eq, forall_const] at ha2
+    simp only [Set.mem_ofPred_eq, forall_const] at ha2
     choose s hsa hs using ha2
     have key (i) := a.nonempty_of_mem (hsa i)
     choose f hf using key
     have agree m n (hmn : m ≤ n) : f n - f m ∈ orderSubgroup σ R m :=
       let ⟨x, hxm, hxn⟩ := a.nonempty_of_mem <| a.inter_mem (hsa m) (hsa n)
-      sub_add_sub_cancel (f n) x (f m) ▸ add_mem (orderSubgroup_anti hmn <| by grind) (by grind)
+      sub_add_sub_cancel (f n) x (f m) ▸
+        add_mem (orderSubgroup_anti hmn <| hs n x hxn (f n) (hf n)) (hs m (f m) (hf m) x hxm)
     simp_rw [sub_mem_orderSubgroup] at hs agree
     by_cases h₀ : ∀ x, (f (x.degree + 1)).coeff x = 0
     · refine ⟨0, hasBasis_nhds_zero.ge_iff.mpr fun i _ ↦ a.mem_of_superset (hsa i) fun x hx p hp ↦
@@ -627,8 +638,12 @@ instance [Ring R] : IsSubgroupsBasis (orderSubgroup σ R) where
 
 instance [Ring R] : T2Space (MvLaurentSeries σ R) := by
   let B := ringSubgroupsBasis_orderSubgroup (σ := σ) (R := R)
-  rw [B.toRingFilterBasis.toAddGroupFilterBasis.t2Space_iff_sInter_subset rfl]
-  simpa [AddSubgroup.eq_bot_iff_forall] using iInf_orderSubgroup σ R
+  rw [B.toRingFilterBasis.toAddGroupFilterBasis.t2Space_iff_sInter_subset
+    (t := UniformSpace.toTopologicalSpace) rfl]
+  intro y hy
+  have h := iInf_orderSubgroup σ R
+  rw [AddSubgroup.eq_bot_iff_forall] at h
+  exact h y <| AddSubgroup.mem_iInf.mpr fun i ↦ Set.mem_sInter.mp hy _ (B.mem_addGroupFilterBasis i)
 
 instance [Ring R] : T3Space (MvLaurentSeries σ R) := inferInstance
 
@@ -649,17 +664,21 @@ theorem coeff_xPow {R σ : Type*} [Zero R] [One R] (i : σ) (n : ℤ) (v : SumOr
 
 @[simp] theorem xPow_zero {R σ : Type*} [Zero R] [One R] (i : σ) :
     xPow (R := R) i 0 = 1 := by
-  simp [xPow]
+  change HahnSeries.single (of (Finsupp.single i 0)) (1 : R) = (1 : R⟦SumOrder σ⟧)
+  simp
 
 theorem xPow_add {R σ : Type*} [Semiring R] (i : σ) (n m : ℤ) :
     xPow (R := R) i (n + m) = xPow (R := R) i n * xPow (R := R) i m := by
-  rw [xPow, xPow, xPow, HahnSeries.single_mul_single, ← map_add, Finsupp.single_add]
-  simp
+  have := HahnSeries.single_mul_single (a := of (Finsupp.single i n))
+    (b := of (Finsupp.single i m)) (r := (1 : R)) (s := 1)
+  rw [mul_one, ← map_add, ← Finsupp.single_add] at this
+  exact this.symm
 
 theorem xPow_pow {R σ : Type*} [Semiring R] (i : σ) (n : ℤ) (m : ℕ) :
     xPow (R := R) i n ^ m = xPow (R := R) i (n * m) := by
-  rw [xPow, xPow, HahnSeries.single_pow, ← map_nsmul, Finsupp.smul_single]
-  simp [mul_comm]
+  have := HahnSeries.single_pow (of (Finsupp.single i n)) m (1 : R)
+  rw [one_pow, ← map_nsmul, Finsupp.smul_single, nsmul_eq_mul, mul_comm] at this
+  exact this
 
 /-- `xPow i n` as a unit, with inverse `xPow i (-n)`. -/
 @[simps] noncomputable def xPowUnits
@@ -677,7 +696,7 @@ theorem xPowUnits_zpow {R σ : Type*} [Semiring R] (i : σ) (n m : ℤ) :
 @[simp] theorem xPow_mem_orderSubgroup_iff
     {R σ : Type*} [Ring R] [Nontrivial R] (i : σ) (n m : ℤ) :
     xPow i n ∈ orderSubgroup σ R m ↔ m ≤ n := by
-  simp [mem_orderSubgroup, mem_support_iff, xPow, coeff, HahnSeries.coeff_single]
+  simp [mem_orderSubgroup, mem_support_iff, coeff_xPow]
 
 @[simp] theorem isTopologicallyNilpotent_xPow_iff
     {R σ : Type*} [Ring R] [Nontrivial R] (i : σ) (n : ℤ) :
@@ -718,7 +737,7 @@ theorem mapVar_injective {R σ τ : Type*} [Semiring R] (f : σ ↪ τ) :
 @[simp] theorem coeff_mapVar_eq_zero_of
     {R σ τ : Type*} [Semiring R] (f : σ ↪ τ) (p : MvLaurentSeries σ R)
     {i : SumOrder τ} (hi : ¬(i.support : Set τ) ⊆ Set.range f) :
-    (mapVar R f p).coeff i = 0 := HahnSeries.embDomain_notin_range (by simpa using hi)
+    (mapVar R f p).coeff i = 0 := HahnSeries.embDomain_of_notMem_range (by simpa using hi)
 
 @[simp] theorem mapVar_monomial {R σ τ : Type*} [Semiring R] (f : σ ↪ τ) (i : SumOrder σ) (r : R) :
     (monomial i r).mapVar R f = monomial (i.map f) r := HahnSeries.embDomain_single
@@ -735,7 +754,7 @@ theorem mapVar_injective {R σ τ : Type*} [Semiring R] (f : σ ↪ τ) :
   · obtain ⟨i, rfl⟩ := hi
     simp [(SumOrder.map_injective f.injective).eq_iff, mem_support_iff]
   · simp_rw [(Set.image_subset_range _ _).mt hi]
-    simp only [SumOrder.range_map, Set.mem_setOf_eq] at hi
+    simp only [SumOrder.range_map, Set.mem_ofPred_eq] at hi
     simp [hi]
 
 @[fun_prop] theorem mapVar_continuous {R σ τ : Type*} [Ring R] (f : σ ↪ τ) :
@@ -754,10 +773,10 @@ noncomputable def comapVar (R : Type*) [Semiring R] {σ τ : Type*} (f : σ ↪ 
   { coeff i := p.coeff (i.map f + v)
     isPWO_support' := .of_image (.comp (SumOrder.mapEmbedding f) (.addRight' v)) <| by
       convert p.isPWO_support.mono (s := {y ∈ p.support | ∃ x, SumOrder.map f x + v = y}) (by grind)
-      simp [Set.ext_iff]
+      simp
       grind }
-  map_add' := by simp [MvLaurentSeries.ext_iff]
-  map_smul' := by simp [MvLaurentSeries.ext_iff]
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp] theorem coeff_comapVar {R σ τ : Type*} [Semiring R] (f : σ ↪ τ) (v : SumOrder τ)
     (p : MvLaurentSeries τ R) (i : SumOrder σ) :
@@ -780,8 +799,11 @@ theorem comapVar_mapVar_mul_xPow_eq_ite {R σ τ : Type*} [Semiring R]
   · simp [h]
   ext j
   simp only [coeff_comapVar, coeff_mul_xPow, h, ↓reduceIte]
-  exact coeff_mapVar_eq_zero_of _ _ <| Set.not_subset.mpr ⟨i, by
-    classical simpa [finsupp_apply, hi, SumOrder.of_single_apply, sub_eq_zero]⟩
+  exact coeff_mapVar_eq_zero_of _ _ <| Set.not_subset.mpr ⟨i, Finsupp.mem_support_iff.mpr <| by
+    classical
+    rw [finsupp_apply, SumOrder.sub_apply, SumOrder.add_apply, map_apply_eq_zero_of _ _ _ hi,
+      of_single_apply, of_single_apply]
+    simp [sub_eq_zero, h], hi⟩
 
 @[simp] theorem support_comapVar
     {R σ τ : Type*} [Semiring R] (f : σ ↪ τ) (v : SumOrder τ) (p : MvLaurentSeries τ R) :

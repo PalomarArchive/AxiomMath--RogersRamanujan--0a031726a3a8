@@ -263,7 +263,7 @@ theorem multipliable_one_sub_mul_pow_of_isTopologicallyNilpotent :
   convert multipliable_one_sub_mul_pow_of_isTopologicallyNilpotent_of_t2Space
     (ha.map (φ := mkRingHom) continuous_mk)
     (hq.map (φ := mkRingHom) continuous_mk)
-  all_goals rfl
+  rfl
 
 /-- Assuming topological nilpotence, we relax the condition on the ring to being non-archimedean. -/
 theorem hasProd_qPochhammerInf_of_isTopologicallyNilpotent :

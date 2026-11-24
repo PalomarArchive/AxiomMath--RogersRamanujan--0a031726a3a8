@@ -11,8 +11,6 @@ public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 
 open Finset Filter Topology
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace MvPowerSeries
 namespace WithPiTopology
 
@@ -20,7 +18,8 @@ theorem hasBasis_nhds_of_discrete
     {R σ : Type*} [Semiring R] [TopologicalSpace R] [DiscreteTopology R] (p : MvPowerSeries σ R) :
     HasBasis (𝓝 p) (fun s : Set (σ →₀ ℕ) ↦ s.Finite)
       (fun s ↦ {q | ∀ i ∈ s, q.coeff i = p.coeff i}) := by
-  rw [nhds_pi, nhds_discrete]
+  have h : 𝓝 p = 𝓝 (show (σ →₀ ℕ) → R from p) := rfl
+  rw [h, nhds_pi, nhds_discrete]
   exact Filter.hasBasis_pi_pure p
 
 theorem hasBasis_nhds_zero_of_discrete
@@ -28,7 +27,7 @@ theorem hasBasis_nhds_zero_of_discrete
     HasBasis (𝓝 (0 : MvPowerSeries σ R)) (fun s : Set (σ →₀ ℕ) ↦ s.Finite)
       (fun s ↦ (⨅ i ∈ s, (coeff i).ker : Submodule R _)) := by
   convert hasBasis_nhds_of_discrete (0 : MvPowerSeries σ R) with s
-  simp [Set.ext_iff]
+  simp
 
 variable {R σ : Type*} [Semiring R] [TopologicalSpace R] (f : MvPowerSeries σ R)
 

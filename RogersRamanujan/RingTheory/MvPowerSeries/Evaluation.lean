@@ -17,8 +17,6 @@ Unfortunately `MvPowerSeries.eval₂` does not seem very usable. -/
 
 @[expose] public section
 
-set_option backward.isDefEq.respectTransparency false
-
 open Finset Filter Topology NonarchimedeanAddGroup
 
 /-- A family `f : σ → M` in a topological monoid-with-zero is *jointly topologically nilpotent*
@@ -143,7 +141,7 @@ theorem hasSum_eval {R S σ : Type*} [Semiring R] [CommRing S]
     [UniformSpace S] [IsUniformAddGroup S] [NonarchimedeanRing S] [CompleteSpace S] [T2Space S]
     {f : R →+* S} {q : σ → S} (h : HasEval₂ f q) (p : MvPowerSeries σ R) :
     HasSum (fun v ↦ f (p.coeff v) * v.pow q) (eval f q p) := by
-  rw [eval, dif_pos h]
+  rw [eval, dite_eq_left h]
   exact hasSum_evalFun h p
 
 theorem eval_apply {R S σ : Type*} [Semiring R] [CommRing S]
@@ -173,7 +171,7 @@ theorem eval_C {R S σ : Type*} [Semiring R] [CommRing S]
     simp only [coeff_C, apply_ite, map_zero, ite_mul, zero_mul]
     convert hasSum_ite_eq (0 : σ →₀ ℕ) _
     simp [*]
-  rw [eval, dif_neg h]
+  rw [eval, dite_eq_right h]
   simp
 
 @[simp]
@@ -196,7 +194,7 @@ open scoped WithPiTopology
     [TopologicalSpace R] [DiscreteTopology R] (f : R →+* S) (q : σ → S) :
     Continuous (eval f q) := by
   by_cases! h : ¬HasEval₂ f q
-  · rw [eval, dif_neg h, RingHom.coe_comp, ← coeff_zero_eq_constantCoeff]
+  · rw [eval, dite_eq_right h, RingHom.coe_comp, ← coeff_zero_eq_constantCoeff]
     fun_prop
   refine continuous_iff_continuousAt.mpr fun p ↦
     (hasBasis_nhds_zero_openAddSubgroup.nhds_of_zero _).tendsto_right_iff.mpr fun U _ ↦ ?_
@@ -212,11 +210,11 @@ open scoped WithPiTopology
     exact zero_mem U
 
 theorem tendsto_monomial_one_cofinite_zero (R σ : Type*) [Semiring R] [TopologicalSpace R] :
-    Tendsto (fun v : σ →₀ ℕ ↦ monomial (R := R) v 1) cofinite (𝓝 0) := fun U hU ↦ by
-  rw [nhds_pi, mem_pi] at hU
-  obtain ⟨I, hI, t, ht, hitU⟩ := hU
-  refine hI.subset fun v hv ↦ by_contra fun hvI ↦ hv <| hitU fun i hi ↦ ?_
-  classical simpa [apply_eq_coeff, coeff_monomial, show i ≠ v by grind] using mem_of_mem_nhds (ht i)
+    Tendsto (fun v : σ →₀ ℕ ↦ monomial (R := R) v 1) cofinite (𝓝 0) := by
+  rw [WithPiTopology.tendsto_iff_coeff_tendsto]
+  refine fun d ↦ tendsto_nhds_of_eventually_eq ?_
+  filter_upwards [(Set.finite_singleton d).compl_mem_cofinite] with v hv
+  classical simp_all [coeff_monomial, eq_comm]
 
 theorem jointlyTopologicallyNilpotent_X (R σ : Type*) [CommSemiring R] [TopologicalSpace R] :
     JointlyTopologicallyNilpotent (X (σ := σ) (R := R)) where
@@ -246,6 +244,6 @@ theorem eq_intEval {σ R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGro
   have hC : f.comp C = Int.castRingHom R := Subsingleton.elim _ _
   have : f ∘ C = Int.cast := congr($hC)
   convert eq_eval f hf (by simp [this])
-  all_goals first | exact hC | exact hC.symm | rfl
+  exact hC.symm
 
 end MvPowerSeries

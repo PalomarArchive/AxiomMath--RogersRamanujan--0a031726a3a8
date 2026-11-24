@@ -65,7 +65,7 @@ theorem hasSum_intEval {q : R} (hq : IsTopologicallyNilpotent q) (p : ℤ⟦X⟧
 theorem intEval_C (q : R) (r : ℤ) : intEval q (C r) = r := by simp
 
 section
-open scoped DiscreteTopology
+open scoped _root_.PowerSeries.DiscreteTopology
 
 theorem bounded_univ {R : Type*} [Semiring R] : (Set.univ : Set R⟦X⟧).TopologicallyBounded where
   exists_mul_subset hU :=

@@ -9,19 +9,8 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 
 @[expose] public section
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Padic
 variable (p : ℕ) [Fact p.Prime]
-
-/-- Computable instance. -/
-instance (priority := high) commRing : CommRing ℚ_[p] := CauSeq.Completion.Cauchy.commRing
-
-/-- Computable instance. -/
-instance (priority := high) : CommSemiring ℚ_[p] := (commRing p).toCommSemiring
-
-/-- Computable instance. -/
-instance (priority := high) : Semiring ℚ_[p] := (commRing p).toSemiring
 
 theorem isTopologicallyNilpotent_p_pow_iff
     (p : ℕ) [Fact p.Prime] (n : ℤ) :

@@ -26,14 +26,14 @@ theorem PowerSeries.coeff_invOfUnit_congr {R : Type*} [Ring R] {f g : R⟦X⟧} 
   · rfl
 
 open PowerSeries in
-theorem PowerSeries.le_order_iff {R : Type*} [Semiring R] {f : R⟦X⟧} {n : ℕ} :
+theorem PowerSeries.natCast_le_order_iff {R : Type*} [Semiring R] {f : R⟦X⟧} {n : ℕ} :
     n ≤ f.order ↔ ∀ i < n, f.coeff i = 0 :=
   ⟨fun h _i hi ↦ coeff_of_lt_order _ (Nat.cast_lt.mpr hi |>.trans_le h), nat_le_order _ _⟩
 
 open PowerSeries in
 theorem PowerSeries.lt_order_iff {R : Type*} [Semiring R] {f : R⟦X⟧} {n : ℕ} :
     n < f.order ↔ ∀ i ≤ n, f.coeff i = 0 := by
-  rw [← ENat.add_one_le_iff (by simp), ← Nat.cast_succ, le_order_iff]
+  rw [← ENat.add_one_le_iff (by simp), ← Nat.cast_succ, natCast_le_order_iff]
   simp
 
 open PowerSeries in
@@ -80,7 +80,7 @@ def coeff [Zero R] (f : TruncPoly R n) (i : ℕ) : R := if h : i < n then f.coef
 
 theorem coeff_of [Zero R] {f : Fin n → R} {i : ℕ} (hi : i < n) :
     (of f).coeff i = f ⟨i, hi⟩ := by
-  rw [coeff, dif_pos hi]
+  rw [coeff, dite_eq_left hi]
 
 @[ext] theorem ext [Zero R]
     {f g : TruncPoly R n} (ih : ∀ i < n, f.coeff i = g.coeff i) : f = g := by
@@ -92,7 +92,7 @@ theorem coeff_of [Zero R] {f : Fin n → R} {i : ℕ} (hi : i < n) :
 
 @[simp]
 theorem coeff_eq_zero_of_ge [Zero R] {f : TruncPoly R n} {i : ℕ} (hi : n ≤ i) : f.coeff i = 0 := by
-  rw [coeff, dif_neg (not_lt_of_ge hi)]
+  rw [coeff, dite_eq_right (not_lt_of_ge hi)]
 
 @[simp] theorem coeff_zero [Zero R] {i : ℕ} : (0 : TruncPoly R n).coeff i = 0 := by
   unfold coeff
@@ -198,7 +198,7 @@ instance [AddCommMonoid R] [Mul R] : Mul (TruncPoly R n) where
 
 @[simp] theorem coeff_mul [AddCommMonoid R] [Mul R] {f g : TruncPoly R n} {i : ℕ} (hi : i < n) :
     (f * g).coeff i = ∑ p ∈ antidiagonal i, f.coeff p.1 * g.coeff p.2 := by
-  rw [coeff, dif_pos hi]
+  rw [coeff, dite_eq_left hi]
   rfl
 
 instance [Zero R] [One R] : One (TruncPoly R n) where
@@ -245,7 +245,7 @@ theorem truncPolyAux_one :
     (1 : R⟦X⟧).truncPolyAux n = 1 := by
   rw [← Nat.cast_one, truncPolyAux_natCast]
   ext i hi
-  simp_rw [TruncPoly.coeff, dif_pos hi]
+  simp_rw [TruncPoly.coeff, dite_eq_left hi]
   exact ite_congr rfl (by simp) (by simp)
 
 theorem truncPolyAux_pow {k : ℕ} :
@@ -292,7 +292,7 @@ meta def delabTruncPolyApp : Delab := do
 
 @[simp] theorem coeff_truncPoly {f : R⟦X⟧} {i : ℕ} (hi : i < n) :
     (truncPoly R n f).coeff i = f.coeff i := by
-  rw [TruncPoly.coeff, dif_pos hi]
+  rw [TruncPoly.coeff, dite_eq_left hi]
   rfl
 
 theorem truncPoly_surjective : Function.Surjective (truncPoly R n) :=
@@ -323,7 +323,7 @@ theorem ext_truncPoly (h : ∀ n, f.truncPoly R n = g.truncPoly R n) : f = g := 
   rw [← coeff_truncPoly n.lt_succ_self, h, coeff_truncPoly n.lt_succ_self]
 
 theorem truncPoly_eq_zero : f.truncPoly R n = 0 ↔ n ≤ f.order := by
-  simp [le_order_iff, truncPoly_eq_iff']
+  simp [natCast_le_order_iff, truncPoly_eq_iff']
 alias ⟨_, truncPoly_eq_zero_of_le_order⟩ := truncPoly_eq_zero
 
 theorem truncPoly_pow_eq_zero (hf : f.constantCoeff = 0) {m n : ℕ} (hm : m ≤ n) :

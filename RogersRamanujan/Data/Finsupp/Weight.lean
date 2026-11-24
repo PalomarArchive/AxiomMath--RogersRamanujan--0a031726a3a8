@@ -11,7 +11,8 @@ open Finset
 
 namespace Finsupp
 
-theorem degree_strictMono {σ R : Type*} [AddCommMonoid R] [PartialOrder R]
+-- more general than Mathlib's `degree_strictMono`
+theorem degree_strictMono' {σ R : Type*} [AddCommMonoid R] [PartialOrder R]
     [IsOrderedCancelAddMonoid R] :
     StrictMono (degree (σ := σ) (R := R)) := fun f g hfg ↦ by
   classical

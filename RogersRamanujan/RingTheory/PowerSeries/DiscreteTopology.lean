@@ -26,8 +26,6 @@ privately, and only expose the relevant API.
 
 @[expose] public section
 
-set_option backward.isDefEq.respectTransparency false
-
 open Filter Topology Finset
 
 namespace PowerSeries.DiscreteTopology
@@ -48,7 +46,7 @@ scoped instance : TopologicalSpace.IsCompletelyMetrizableSpace R⟦X⟧ :=
   open WithPiTopology in TopologicalSpace.IsCompletelyMetrizableSpace.pi_countable
 
 scoped instance : TopologicalSpace.MetrizableSpace R⟦X⟧ :=
-  TopologicalSpace.IsCompletelyMetrizableSpace.MetrizableSpace
+  inferInstance
 
 /-- T0 space structure on `R⟦X⟧` when `R` is equipped with the discrete topology. -/
 scoped instance : T0Space R⟦X⟧ :=
@@ -203,9 +201,8 @@ theorem coeff_tsum_mul_pow_eq_succ {f : ℕ → R⟦X⟧} {n : ℕ} {q : R⟦X�
 theorem hasBasis_nhds {f : R⟦X⟧} :
     HasBasis (𝓝 f) (fun _ : ℕ ↦ True) fun n ↦ {g | g.truncPoly _ n = f.truncPoly _ n} := by
   let : UniformSpace R := ⊥
-  rw [nhds_pi]
-  simp_rw [nhds_discrete]
-  refine (Filter.hasBasis_pi_pure _).to_hasBasis (fun s hs ↦ ?_) fun n _ ↦ ?_
+  refine (MvPowerSeries.WithPiTopology.hasBasis_nhds_of_discrete f).to_hasBasis
+    (fun s hs ↦ ?_) fun n _ ↦ ?_
   · obtain ⟨s, rfl⟩ := hs.exists_finset_coe
     refine ⟨s.sup (· ()) + 1, trivial, fun g hg d hd ↦ ?_⟩
     obtain ⟨d, rfl⟩ := (Finsupp.uniqueAddEquiv ()).symm.surjective d
@@ -213,7 +210,7 @@ theorem hasBasis_nhds {f : R⟦X⟧} :
     change PowerSeries.coeff d g = f.coeff d
     have key : d < (s.sup fun x ↦ x ()) + 1 := Nat.lt_succ_iff.mpr <| by
       convert le_sup hd
-      all_goals first | rfl | simp
+      simp
     rw [← coeff_truncPoly key, hg, coeff_truncPoly key]
   · exact ⟨(range n).image (Finsupp.single ()), Finset.finite_toSet _, fun g hg ↦
       truncPoly_eq_iff.mpr fun i hi ↦ hg _ <| by simpa⟩
@@ -221,7 +218,7 @@ theorem hasBasis_nhds {f : R⟦X⟧} :
 theorem hasBasis_nhds_zero :
     HasBasis (𝓝 (0 : R⟦X⟧)) (fun _ : ℕ ↦ True) fun n ↦ (Ideal.span {X ^ n} : Ideal R⟦X⟧) := by
   convert hasBasis_nhds (f := (0 : R⟦X⟧))
-  simp [Set.ext_iff, Ideal.mem_span_singleton', truncPoly_eq_iff', ← X_pow_dvd_iff, dvd_def]
+  simp [Ideal.mem_span_singleton', truncPoly_eq_iff', ← X_pow_dvd_iff, dvd_def]
   simp [(commute_X_pow _ _).eq, eq_comm]
 
 theorem span_X_pow_mem_nhds_zero (n : ℕ) :
@@ -288,7 +285,7 @@ theorem ext_ringHomClass
 theorem ext_addMonoidHom
     {S : Type*} [AddCommMonoid S] [TopologicalSpace S] [T2Space S]
     {f g : R⟦X⟧ →+ S} (hf : Continuous f) (hg : Continuous g)
-    (h : ∀ n, f.comp (ofClass% monomial n) = g.comp (ofClass% monomial n)) : f = g :=
+    (h : ∀ n, f.comp (monomial n).toAddMonoidHom = g.comp (monomial n).toAddMonoidHom) : f = g :=
   ext_addHomClass hf hg fun r n ↦ by simpa [monomial_eq_C_mul_X_pow] using congr($(h n) r)
 
 theorem ext_ringHom

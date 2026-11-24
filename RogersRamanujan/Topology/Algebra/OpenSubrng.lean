@@ -46,7 +46,7 @@ instance : NonUnitalSubringClass (OpenSubrng R) R where
   mul_mem := mul_mem (S := NonUnitalSubring R)
   neg_mem := neg_mem (S := NonUnitalSubring R)
 
-instance : PartialOrder (OpenSubrng R) := .ofSetLike (OpenSubrng R) R
+instance : PartialOrder (OpenSubrng R) := .ofSetLike (OpenSubrng R)
 
 @[simp, norm_cast] theorem coe_toNonUnitalSubring : ((U : NonUnitalSubring R) : Set R) = U := rfl
 

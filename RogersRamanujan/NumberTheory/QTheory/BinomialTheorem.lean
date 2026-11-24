@@ -152,7 +152,6 @@ theorem hasSum_qPochhammerInf
 
 open Finset
 
-set_option maxHeartbeats 800000 in
 -- The `simpa` in this proof is slow under v4.31 due to whnf performance regression.
 /-- Auxiliary lemma for `inv_qPochhammerInf_eq_tsum` and
 `qPochhammerInf_div_qPochhammerInf_eq_tsum`. -/

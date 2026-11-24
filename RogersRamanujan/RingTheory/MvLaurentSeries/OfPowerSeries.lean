@@ -35,7 +35,7 @@ noncomputable def ofPowerSeries (f : MvPowerSeries σ R) : MvLaurentSeries σ R 
       refine .subset (Set.finite_Icc 0 (equivFunOnFinite.symm n : σ →₀ ℤ) |>.image SumOrder.of)
         fun i hi ↦ Equiv.image_eq_preimage_symm _ _ ▸ ?_
       simp only [Function.mem_support, ne_eq, ite_eq_right_iff, Classical.not_imp,
-        Set.mem_setOf_eq] at hi
+        Set.mem_ofPred_eq] at hi
       simpa [hi.1.1, Finsupp.le_def, ← hi.2, ← SumOrder.degree_symm_of, degree_eq_sum] using
         fun j ↦ Finset.single_le_sum (fun _ _ ↦ hi.1.1 _) (by simp)
 
@@ -44,7 +44,7 @@ theorem coeff_ofPowerSeries (f : MvPowerSeries σ R) (n : σ →₀ ℤ) :
 
 theorem coeff_ofPowerSeries_natInt (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
     (ofPowerSeries f).coeff (.of <| n.natInt _) = f n :=
-  .trans (if_pos fun i ↦ by simp) <| congr_arg _ <| Finsupp.ext fun i ↦ by simp
+  .trans (ite_eq_left fun i ↦ by simp) <| congr_arg _ <| Finsupp.ext fun i ↦ by simp
 
 theorem ofPowerSeries_injective : Function.Injective (ofPowerSeries (σ := σ) (R := R)) :=
   fun f g hfg ↦ funext fun n ↦ by
@@ -105,21 +105,23 @@ theorem ofPowerSeries_mul (f g : MvPowerSeries σ R) :
       cases j with | ih j =>
       simp only [AddEquiv.toEquiv_eq_coe, intNat_natInt, Finset.mem_map_equiv, Equiv.prodCongr_symm,
         Equiv.prodCongr_apply, AddEquiv.coe_toEquiv_symm, Prod.map_apply, AddEquiv.symm_apply_apply,
-        Finset.mem_image, Finset.mem_antidiagonal, Prod.exists, Prod.mk.injEq]
+        Finset.mem_image, Prod.exists, Prod.mk.injEq]
       refine ⟨i.intNat _, j.intNat _, ?_⟩
-      simp_all [coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply, ← map_add, ← intNat_add]
+      simp_all [mem_hahnSeriesSupport_iff, coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply,
+        ← map_add, ← intNat_add]
     · simp +contextual [eq_comm (b := n), eq_comm (a := natInt _ _), SumOrder.of.surjective.forall,
-        coeff_ofPowerSeries_natInt, ← MvPowerSeries.coeff_apply, ← or_iff_not_imp_left, or_imp]
+        coeff_ofPowerSeries_natInt, ← MvPowerSeries.coeff_apply, ← or_iff_not_imp_left, or_imp,
+        mem_hahnSeriesSupport_iff]
     · obtain ⟨i, j⟩ := i
       cases i with | ih i =>
       cases j with | ih j =>
-      simp_all [coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply]
+      simp_all [mem_hahnSeriesSupport_iff, coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply]
   · refine .symm <| Finset.sum_eq_zero fun i hi ↦ ?_
     obtain ⟨i, j⟩ := i
     cases i with | ih i =>
     cases j with | ih j =>
-    simp_all [coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply, ← map_add, eq_comm (b := n),
-      add_nonneg]
+    simp_all [mem_hahnSeriesSupport_iff, coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply,
+      ← map_add, eq_comm (b := n), add_nonneg]
 
 variable (σ R) in
 /-- The canonical ring homomorphism from power series to Laurent series. -/

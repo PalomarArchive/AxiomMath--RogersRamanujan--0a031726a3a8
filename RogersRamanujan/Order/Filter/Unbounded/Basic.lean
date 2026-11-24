@@ -63,11 +63,10 @@ theorem tendsto_prodMap_cofinite_cofinite {α β : Type*}
     Tendsto (Prod.map m n) cofinite cofinite := by
   simpa [← coprod_cofinite, Nat.cofinite_eq_atTop] using hm.prodMap_coprod hn
 
-@[grind =] theorem comp_subtypeVal_iff {α β : Type*} [Preorder β] {n : α → β} {s : Set α} :
-    Unbounded (n ∘ Subtype.val (p := s)) ↔ ∀ y, {x | x ∈ s ∧ ¬y ≤ n x}.Finite := by
+theorem comp_subtypeVal_iff {α β : Type*} [Preorder β] {n : α → β} {s : Set α} :
+    Unbounded (n ∘ (Subtype.val : s → α)) ↔ ∀ y, {x | x ∈ s ∧ ¬y ≤ n x}.Finite := by
   rw [Unbounded, ← tendsto_map'_iff, tendsto_atTop]
-  simp [← Set.finite_image_iff Subtype.val_injective.injOn, Subtype.coe_image,
-    show ∀ x, s x = (x ∈ s) by intro; rfl]
+  simp [← Set.finite_image_iff Subtype.val_injective.injOn, Subtype.coe_image]
 
 section Nat
 
@@ -143,8 +142,8 @@ theorem natAbs_add_const_sq_add (m : ℤ) :
 theorem int_triangular : Unbounded fun m : ℤ ↦ (m * (m - 1) / 2).toNat := by
   have key₁ (n : ℕ) : (↑n * (↑n - 1) / 2 : ℤ).toNat = n * (n - 1) / 2 := by grind
   have key₂ (n : ℕ) : (-↑n * (-↑n - 1) / 2 : ℤ).toNat = n * (n + 1) / 2 := by
-    rw [show (_ * _) = n * (n + 1) by ring]
-    grind
+    rw [show -(n : ℤ) * (-(n : ℤ) - 1) = (n : ℤ) * ((n : ℤ) + 1) by ring]
+    norm_cast
   simp_rw [int_domain_def, key₁, key₂]
   exact ⟨choose_two', triangular⟩
 

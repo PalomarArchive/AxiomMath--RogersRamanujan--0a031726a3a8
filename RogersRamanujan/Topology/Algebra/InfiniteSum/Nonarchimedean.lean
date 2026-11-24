@@ -16,20 +16,13 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 
 open Finset Filter Topology
 
-theorem HasSum.mem {G ι : Type*} [AddCommGroup G] [TopologicalSpace G]
-    {σ : Type*} [SetLike σ G] [AddSubgroupClass σ G] {L : SummationFilter ι} [L.NeBot]
-    {M : σ} (hm : IsClosed (M : Set G)) {f : ι → G} {x : G}
-    (hfx : HasSum f x L) (hf : ∀ i, f i ∈ M) :
-    x ∈ M :=
-  hm.mem_of_tendsto hfx <| .of_forall fun _ ↦ sum_mem fun i _ ↦ hf i
-
 /-- Generalises `tsum_mem`. -/
 theorem tsum_mem' {G ι : Type*} [AddCommGroup G] [TopologicalSpace G]
     {σ : Type*} [SetLike σ G] [AddSubgroupClass σ G] {L : SummationFilter ι} [L.NeBot]
     {M : σ} (hm : IsClosed (M : Set G)) {f : ι → G} (hf : ∀ i, f i ∈ M) :
     ∑'[L] i, f i ∈ M := by
   by_cases hs : Summable f L
-  · exact hs.hasSum.mem hm hf
+  · exact HasSum.mem hm hf hs.hasSum
   simp [tsum_eq_zero_of_not_summable hs]
 
 theorem HasSum.sub_mem {G ι : Type*}
@@ -116,7 +109,8 @@ theorem HasSum.mul_antidiagonal
     [AddCommMonoid ι] [HasAntidiagonal ι]
     {f g : ι → R} {x y : R} (hf : HasSum f x) (hg : HasSum g y) :
     HasSum (fun k ↦ ∑ p ∈ antidiagonal k, f p.1 * g p.2) (x * y) :=
-  .sigma (Finset.sigmaAntidiagonalEquivProd.hasSum_iff.mpr (hf.mul_of_nonarchimedean' hg)) fun _ ↦
+  .sigma (HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.mpr
+    (hf.mul_of_nonarchimedean' hg)) fun _ ↦
     Finset.hasSum _ _
 
 variable {A R : Type*} [AddCommMonoid A] [HasAntidiagonal A]

@@ -1,7 +1,7 @@
 module
 
 import RogersRamanujan.Data.Nat.Choose.Basic
-public import Mathlib.Combinatorics.Enumerative.Pentagonal
+public import Mathlib.Combinatorics.Enumerative.Pentagonal.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 
 /-! # Pentagonal numbers and binomial coefficients

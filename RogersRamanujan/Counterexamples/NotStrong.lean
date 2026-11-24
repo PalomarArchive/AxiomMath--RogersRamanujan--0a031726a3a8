@@ -19,8 +19,6 @@ not strongly nonarchimedean.
 
 @[expose] public section
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace NotStrong
 
 variable {p : ℕ} [Fact p.Prime]
@@ -93,8 +91,10 @@ def frechetSubalgebra : Subalgebra ℚ_[p] (ℕ → ℚ_[p]) where
 def FrechetSpace (p : ℕ) [Fact p.Prime] : Type :=
   { x : ℕ → ℚ_[p] // ∀ N : ℕ+, ∃ M : ℝ, ∀ n, frechet N x n ≤ M }
 
-instance : CommRing (FrechetSpace p) := (frechetSubalgebra p).toCommRing
-instance : Algebra ℚ_[p] (FrechetSpace p) := (frechetSubalgebra p).algebra
+noncomputable instance : CommRing (FrechetSpace p) :=
+  inferInstanceAs (CommRing (frechetSubalgebra p))
+noncomputable instance : Algebra ℚ_[p] (FrechetSpace p) :=
+  inferInstanceAs (Algebra ℚ_[p] (frechetSubalgebra p))
 
 instance : FunLike (FrechetSpace p) ℕ ℚ_[p] where
   coe x := x.val
@@ -245,7 +245,7 @@ variable (p) in
     have h₁ : 0 < (p : ℝ) ^ (-n ^ 3 : ℝ) := by positivity
     have h₂ := setOf_norm_lt_mem_nhds_zero p 1 (ε * p ^ (-n ^ 3 : ℝ)) (by positivity)
     filter_upwards [h₂] with x hx
-    simp [Subalgebra.val]
+    change ‖x n‖ < ε
     simpa [frechet, h₁] using (x.frechet_le_norm 1 n).trans_lt hx
 
 /-- The coordinatewise limit of a filter on `FrechetSpace p`. -/
@@ -336,7 +336,7 @@ theorem not_tendsto_a_pow_mul_p_pow_choose_two_zero :
       ← rpow_natCast, -rpow_ofNat, ← rpow_intCast]
   refine one_le_rpow h1p ?_
   grw [Nat.choose_le_pow, Nat.cast_pow, Nat.cast_mul]
-  suffices 0 ≤ ((4 * k - 9) * k ^ 2 : ℝ) by convert this using 1 <;> first | rfl | ring
+  suffices 0 ≤ ((4 * k - 9) * k ^ 2 : ℝ) by convert this using 1; ring
   nth_grw 1 [← h3k]
   norm_num
 

@@ -55,7 +55,7 @@ def unconditional (kind : Name) (s : String) : Parser :=
   let tokens := ["$", s]
   let antiquotP := mkAntiquot kind.toString kind (isPseudoKind := true)
   node `unconditional {
-    fn := withAntiquotFn antiquotP.fn (unconditionalFn s) true
+    fn := withAntiquotFn antiquotP.fn (unconditionalFn s) .acceptLhs
     info.firstTokens := .tokens tokens
     info.collectTokens := (tokens ++ ·) }
 

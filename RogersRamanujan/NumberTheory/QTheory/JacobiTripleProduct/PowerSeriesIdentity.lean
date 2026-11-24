@@ -26,8 +26,6 @@ We will then use these identities to prove a more general version of JTP in
 
 @[expose] public section
 
-set_option backward.isDefEq.respectTransparency false
-
 open Filter Topology PowerSeries NonarchimedeanAddGroup
 open MvLaurentSeries
 open scoped QTheory DiscreteTopology
@@ -91,7 +89,9 @@ theorem hasSum_bInv_qPochhammer_mul_bInv_qPochhammer_mul_pow (R : Type*) [CommRi
   simp_rw [h₂, ite_true, ← Nat.cast_add, Nat.choose_succ_two_add_choose_add_two, Nat.cast_add,
     Ring.choose_natCast, mul_assoc, ← xPow_add, add_assoc, add_neg_cancel, add_zero, xPow_zero,
     mul_one] at h₁
-  have hx : (X (R := R) : LaurentSeries₁ R) = t := by simp [LaurentSeries₁.xPow, xPow]
+  have hx : (X (R := R) : LaurentSeries₁ R) = t := by
+    simp only [LaurentSeries₁.coe_X, LaurentSeries₁.xPow, xPow]
+    rfl
   have hxn : IsTopologicallyNilpotent (X (R := R)) := by simp
   simp_rw [xPow_natCast, ← hx, ← map_qPochhammer, ← (isUnit_qPochhammer hxn hxn _).map_bInv,
     ← map_qPochhammerInf (LaurentSeries₁.ofPowerSeries R) (by fun_prop) _ hxn,

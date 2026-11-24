@@ -38,7 +38,7 @@ def ballOpenAddSubgroup (i : ι) (hi : ∀ x y, p i (x + y) ≤ max (p i x) (p i
     (r : ℝ) (hr : 0 < r) : OpenAddSubgroup E where
   __ := (p i).ballAddSubgroup hi r hr
   isOpen' := by
-    let h := hp.topologicalAddGroup
+    let h := hp.isTopologicalAddGroup
     exact ((p i).ballAddSubgroup hi r hr).isOpen_of_mem_nhds <| by
       simpa using hp.hasBasis_zero_ball.mem_of_mem (i := ({i}, r)) hr
 
@@ -49,7 +49,7 @@ def ballOpenAddSubgroup (i : ι) (hi : ∀ x y, p i (x + y) ≤ max (p i x) (p i
 /-- A topology induced by an ultrametric family of seminorms is nonarchimedean. -/
 theorem nonarchimedeanAddGroup (hadd : ∀ i x y, p i (x + y) ≤ max (p i x) (p i y)) :
     NonarchimedeanAddGroup E where
-  __ := hp.topologicalAddGroup
+  __ := hp.isTopologicalAddGroup
   is_nonarchimedean U hU :=
     let ⟨⟨s, r⟩, (hr : 0 < r), hsub⟩ := hp.hasBasis_zero_ball.mem_iff.mp hU
     ⟨s.inf fun i ↦ hp.ballOpenAddSubgroup _ (hadd i) _ hr, by

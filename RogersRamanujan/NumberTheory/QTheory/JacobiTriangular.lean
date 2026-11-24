@@ -42,7 +42,6 @@ theorem balanced_jacobi_triple_product_hasSum_laurentPolynomial (R : Type*) [Com
     (fun n ↦ .cons (-n) {((n + 1 : ℕ) : ℤ)} (by grind)) (by grind)
   -- Then compare both sides
   convert h₂ using 1
-  · rfl
   · funext n
     suffices ((1 - C (T 1)) * qInt (C (T 1)) (2 * n + 1) *
           (-1) ^ n * C (T (-n)) * X ^ (n + 1).choose 2 : R[T;T⁻¹]⟦X⟧) =

@@ -7,7 +7,7 @@ import RogersRamanujan.NumberTheory.QTheory.StrongNonarchimedean
 public import RogersRamanujan.RingTheory.PowerSeries.DiscreteTopology
 import RogersRamanujan.RingTheory.PowerSeries.Evaluation
 public import Mathlib.Algebra.Ring.NegOnePow
-public import Mathlib.Combinatorics.Enumerative.Pentagonal
+public import Mathlib.Combinatorics.Enumerative.Pentagonal.Basic
 import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 
 /-! # Pentagonal number theorem
@@ -24,7 +24,6 @@ open QTheory PowerSeries DiscreteTopology
 theorem hasSum_qPochhammerInf_self_powerSeries :
     HasSum (fun k : ℤ ↦ (k.negOnePow • X ^ pentagonal k : ℤ⟦X⟧)) (X; X)_∞ := by
   convert jacobi_triple_product_hasSum' (by simp) (show (X * X ^ 2 : ℤ⟦X⟧) = X ^ 3 by ring) using 1
-  · rfl
   · funext n
     rw [Units.smul_def]
     obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
